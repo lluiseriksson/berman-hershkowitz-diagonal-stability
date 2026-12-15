@@ -1,0 +1,17 @@
+import BermanHershkowitz
+
+#print axioms BermanHershkowitz.bbp_rank2_obstruction
+#print axioms BermanHershkowitz.sylvester_3x3_pos_def
+#print axioms BermanHershkowitz.Am_stp_all_ge3
+#print axioms BermanHershkowitz.A6_stp_and_not_ds
+#print axioms BermanHershkowitz.Am_not_ds_all_ge7
+#print axioms BermanHershkowitz.A9_not_ds_compact
+#print axioms BermanHershkowitz.A9_kraaijevanger_cert
+#print axioms BermanHershkowitz.A3_diagonally_stable
+#print axioms BermanHershkowitz.A4_diagonally_stable
+#print axioms BermanHershkowitz.A5_diagonally_stable
+#print axioms BermanHershkowitz.thm2_interval_disjointness
+#print axioms BermanHershkowitz.A0_67_not_ds
+#print axioms BermanHershkowitz.C3_stp_and_not_ds
+#print axioms BermanHershkowitz.V3_stp_and_not_ds
+#print axioms BermanHershkowitz.thm5b_scaled_pos_minors

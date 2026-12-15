@@ -1,0 +1,671 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\nnz}{\operatorname{nnz}}
+\newcommand{\STP}{\operatorname{STP}}
+\newcommand{\TN}{\operatorname{TN}}
+\newcommand{\OSC}{\operatorname{OSC}}
+
+\title[Resolution of the Berman-Hershkowitz Diagonal Stability Problem]{Resolution of the Berman-Hershkowitz Diagonal Stability Problem for Oscillatory and Strictly Totally Positive Matrices}
+
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+
+\begin{abstract}
+In 1983, Berman and Hershkowitz asked whether every oscillatory or strictly totally positive matrix is Lyapunov diagonally stable, an open problem highlighted again in Kushel's 2019 \emph{SIAM Review} survey on matrix stability. We resolve this question completely in every dimension $n \ge 2$. While every $2 \times 2$ oscillatory matrix is diagonally stable, diagonal stability fails for every $n \ge 3$ on a nonempty open cone inside the strictly totally positive matrices. In fact, we construct an explicit single-digit integer strictly totally positive Toeplitz family $A_m$ ($m \ge 3$) with determinant $1$ and classify it completely: $A_m$ is diagonally stable if and only if $m \in \{3, 4, 5\}$. We establish an exact algebraic phase transition for the oscillatory Hessenberg-Toeplitz family $A_0(p)$ ($p \in (0, 1)$), proving that $A_0(p)$ is diagonally stable if and only if $0 < p < 2\sqrt{2} - 2$. Combining this threshold with a factored tridiagonal extension yields a sharp sparsity dichotomy: whereas every oscillatory matrix with at most $3n - 2$ nonzero entries is tridiagonal and diagonally stable, for every $n \ge 3$ there exists an oscillatory matrix with exactly $3n - 1$ nonzero entries that is not diagonally stable. We further show that failure persists for every $n \ge 3$ inside every classical strictly totally positive structured class, including Toeplitz, Cauchy, and Vandermonde (exponential-kernel) matrices. Finally, on the positive side, we prove that diagonal stability holds for all nonsingular diagonally symmetrizable totally nonnegative matrices (which explains why standard symmetric, Hankel, and Gaussian-kernel test families obscure the phenomenon), and for all entrywise positive matrices whose contiguous $2 \times 2$ minor ratios satisfy $a_{ij}a_{i+1,j+1} \ge \lambda \, a_{i,j+1}a_{i+1,j}$ with sharp constant $\lambda = 2$ in dimension $n = 3$ and with the dimension-free constant $\lambda \ge \lambda_{\mathrm{univ}} \approx 4.8105828063$ (the unique root of $2\sum_{k=1}^{\infty} \lambda^{-k^2/2} = 1$) in all dimensions $n \ge 2$. All algebraic identities, rational certificates, and strict minor positivity bounds are formally verified in Lean~4 and in independent zero-float rational arithmetic.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A real matrix $A \in \R^{n \times n}$ is \emph{totally nonnegative} ($A \in \TN_n$) if every minor of $A$ is nonnegative, and \emph{strictly totally positive} ($A \in \STP_n$) if every minor of $A$ is strictly positive. A matrix $A \in \TN_n$ is \emph{oscillatory} ($A \in \OSC_n$) if some positive integer power $A^k$ is strictly totally positive. By the classical Gantmacher-Krein criterion~\cite{GantmacherKrein1950,FallatJohnson2011}, $A \in \TN_n$ is oscillatory if and only if $A$ is nonsingular and all entries on its first subdiagonal and first superdiagonal are strictly positive; moreover, every oscillatory matrix has $n$ distinct, strictly positive real eigenvalues. In particular, every oscillatory matrix is positive stable (all eigenvalues lie in the open right half-plane), $D$-stable ($DA$ is positive stable for every positive diagonal matrix $D$), and a $P$-matrix (all principal minors are strictly positive).
+
+A stronger stability property arising in Lotka-Volterra ecology, nonlinear control, and numerical ordinary differential equations is \emph{Lyapunov diagonal stability}~\cite{Cross1978,BarkerBermanPlemmons1978,Hershkowitz1992,KaszkurewiczBhaya2000}: a matrix $A \in \R^{n \times n}$ is \emph{diagonally stable} if there exists a positive diagonal matrix $D = \diag(d_1, \dots, d_n)$ ($d_i > 0$) such that the symmetric matrix $DA + A^T D$ is positive definite ($DA + A^T D \succ 0$).
+
+In their 1983 paper on matrix diagonal stability, Berman and Hershkowitz~\cite{BermanHershkowitz1983} extended the tridiagonal characterization of Carlson, Datta, and Johnson~\cite{CarlsonDattaJohnson1982} by proving that every $P$-matrix whose undirected graph is a forest (in particular, every tridiagonal oscillatory matrix) is diagonally stable, and posed the following open problem:
+\begin{quote}
+\emph{Are oscillatory or strictly totally positive matrices diagonally stable?}
+\end{quote}
+Over four decades later, the problem was explicitly recorded as still open in Kushel's comprehensive 2019 \emph{SIAM Review} survey~\cite[Section~3.3]{Kushel2019}.
+
+\subsection{Main results}
+
+In this paper, we resolve the Berman-Hershkowitz problem completely for all dimensions $n \ge 2$ and establish sharp structural, sparsity, and quantitative boundaries separating diagonally stable and non-diagonally-stable oscillatory and strictly totally positive matrices.
+
+\begin{theorem}[Complete resolution and classification of the integer Toeplitz family $A_m$]\label{thm:main}
+For $n = 2$, every oscillatory matrix is diagonally stable. For every $n \ge 3$, there exists a nonempty open cone inside $\STP_n \subset \OSC_n$ consisting of matrices that are not diagonally stable.
+
+Specifically, for every integer $m \ge 3$, the $3 \times 3$ integer Toeplitz matrix
+\[
+A_m := \begin{pmatrix} m & m & 1 \\ m-1 & m & m \\ m-2 & m-1 & m \end{pmatrix}
+\]
+is strictly totally positive with $\det A_m = 1$, and $A_m$ is diagonally stable if and only if $m \in \{3, 4, 5\}$.
+\end{theorem}
+
+For $m = 6$, we exhibit an explicit integer rank-$2$ positive semidefinite dual obstruction in the sense of Barker, Berman, and Plemmons~\cite{BarkerBermanPlemmons1978}; for all $m \ge 7$ simultaneously, a single universal integer rank-$2$ obstruction refutes diagonal stability. At $m = 9$, a compact single-digit witness admits both a small integer dual certificate and an explicit rational positive definite correlation matrix $S$ with $\det(A_9 \circ S) = -3789/250 < 0$ in the Hadamard-product criterion of Kraaijevanger~\cite{Kraaijevanger1991}.
+
+The mechanism driving the failure of diagonal stability in Theorem~\ref{thm:main} is exposed cleanly by the one-parameter oscillatory Hessenberg-Toeplitz family $A_0(p)$ ($p \in (0, 1)$), which captures the scaled large-$m$ behavior of $A_m$.
+
+\begin{theorem}[Exact algebraic phase transition]\label{thm:phase}
+For every $p \in (0, 1)$, the matrix
+\[
+A_0(p) := \begin{pmatrix} 1 & 1 & 0 \\ p & 1 & 1 \\ p^2 & p & 1 \end{pmatrix}
+\]
+is oscillatory with $\det A_0(p) = (1 - p)^2$ and $A_0(p)^2 \in \STP_3$. Moreover, $A_0(p)$ is diagonally stable if and only if
+\[
+0 < p < p^* := 2\sqrt{2} - 2 \approx 0.8284271247461901.
+\]
+\end{theorem}
+
+Theorem~\ref{thm:phase} immediately yields a sharp sparsity dichotomy complementing the tridiagonal and forest stability theorems of Carlson, Datta, and Johnson~\cite{CarlsonDattaJohnson1982} and Berman and Hershkowitz~\cite{BermanHershkowitz1983}.
+
+\begin{theorem}[Sharp sparsity dichotomy for oscillatory matrices]\label{thm:sparsity}
+Every $n \times n$ oscillatory matrix with at most $3n - 2$ nonzero entries is tridiagonal and therefore diagonally stable. Conversely, for every $n \ge 3$, there exists an explicit rational $n \times n$ oscillatory matrix $B_n$ with exactly $\nnz(B_n) = 3n - 1$ nonzero entries that is not diagonally stable.
+\end{theorem}
+
+One might ask whether counterexamples to diagonal stability are confined to contrived perturbations or whether they occur inside the canonical structured classes of strictly totally positive matrices studied throughout total positivity theory~\cite{Karlin1968,Pinkus2010,FallatJohnson2011}. We show that failure occurs in every dimension $n \ge 3$ across all three classical structured classes.
+
+\begin{theorem}[Refutation across classical $\STP_n$ families]\label{thm:classical}
+For every integer $n \ge 3$, there exist strictly totally positive $n \times n$ matrices that are not diagonally stable in each of the following classical families:
+\begin{enumerate}
+\item[(a)] \textbf{Strictly totally positive Toeplitz matrices:} $T_n(F_\varepsilon) = [c_{j-i}(\varepsilon)]_{i,j=1}^n$ generated by the Laurent symbol
+\[
+F_\varepsilon(z) = \frac{1 + 12z}{1 - \tfrac{1}{2}z^{-1}}\, e^{\varepsilon(z + z^{-1})}, \qquad 0 < \varepsilon \le 10^{-4}.
+\]
+\item[(b)] \textbf{Strictly totally positive Cauchy matrices:} $C_n = [(x_i + y_j)^{-1}]_{i,j=1}^n$ with $x_i = i$ ($1 \le i \le n$), $y_1 = 1$, and $y_j = 18 + j$ ($2 \le j \le n$).
+\item[(c)] \textbf{Strictly totally positive Vandermonde and exponential-kernel matrices:} $V_n = [x_i^{j-1}]_{i,j=1}^n = [\exp((\log x_i)(j-1))]_{i,j=1}^n$ with $x_1 = 99$, $x_2 = 100$, and $x_i = 122 + i$ ($3 \le i \le n$).
+\end{enumerate}
+\end{theorem}
+
+Finally, we identify the structural and quantitative reasons why diagonal stability holds in so many familiar total positivity settings, proving sharp sufficient conditions in terms of diagonal symmetrizability and contiguous $2 \times 2$ minor ratios (the Craven-Csordas and Katkova-Vishnyakova regime~\cite{KatkovaVishnyakova2006}).
+
+\begin{theorem}[Sufficient conditions for diagonal stability inside $\TN_n$ and $\STP_n$]\label{thm:sufficient}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{Diagonally symmetrizable $\TN_n$ matrices:} If $A \in \TN_n$ is nonsingular and there exists a positive diagonal matrix $D > 0$ such that $DA = A^T D$, then $A$ is diagonally stable. In particular, every nonsingular symmetric $\TN$, Hankel $\TN$, symmetric Cauchy, Gaussian-kernel Toeplitz $[e^{-\alpha(i-j-\mu)^2}]$ ($\alpha > 0$, $\mu \in \R$), and tridiagonal oscillatory matrix is diagonally stable. For $A \in \R_{>0}^{3 \times 3}$, diagonal symmetrizability holds if and only if the cycle ratio $\rho(A) := \frac{a_{12}a_{23}a_{31}}{a_{21}a_{32}a_{13}}$ equals $1$.
+\item[(b)] \textbf{Sharp contiguous $2 \times 2$ ratio bound for $n = 3$:} If $A = [a_{ij}] \in \R_{>0}^{3 \times 3}$ satisfies
+\[
+a_{ij} a_{i+1,j+1} \ge \lambda \, a_{i,j+1} a_{i+1,j} \qquad (1 \le i, j \le 2)
+\]
+with $\lambda = 2$, then $A$ is both strictly totally positive and diagonally stable. The constant $\lambda = 2$ is sharp in $\R_{>0}^{3 \times 3}$: for every $\lambda \in (1, 2)$, there exists a symmetric matrix in $\R_{>0}^{3 \times 3}$ satisfying the contiguous ratio bound with constant $\lambda$ that fails both strict total positivity and diagonal stability.
+\item[(c)] \textbf{Dimension-free contiguous $2 \times 2$ ratio bound for all $n \ge 2$:} Let $\lambda_{\mathrm{univ}} \in (1, \infty)$ be the unique root of the equation
+\[
+2 \sum_{k=1}^{\infty} \lambda^{-k^2/2} = 1,
+\]
+which satisfies $\lambda_{\mathrm{univ}} \in (4.81058, 4.81059)$ and $\lambda_{\mathrm{univ}} = 4.8105828063137565\dots$. For every $n \ge 2$, if $A = [a_{ij}] \in \R_{>0}^{n \times n}$ satisfies $a_{ij} a_{i+1,j+1} \ge \lambda \, a_{i,j+1} a_{i+1,j}$ for all $1 \le i, j \le n-1$ with $\lambda \ge \lambda_{\mathrm{univ}}$ (in particular, $\lambda = 5$), then $A$ is both strictly totally positive and diagonally stable.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Conceptual explanation and organization}
+
+Theorem~\ref{thm:sufficient}(a) explains why the Berman-Hershkowitz question remained unresolved for over forty years. Almost every standard benchmark family of strictly totally positive matrices is diagonally symmetrizable ($\rho = 1$ in $3 \times 3$) or strongly diagonally dominant in the sense of Theorem~\ref{thm:sufficient}(b) and~(c). By contrast, our counterexamples break diagonal symmetrizability by combining near-singular $2 \times 2$ contiguous ratios with a large cycle ratio $\rho(A) \neq 1$: for $A_m$, one has $\rho(A_m) = m^2(m-2)/(m-1)^2 \to \infty$, while for $A_0(p)$ the $(1,3)$ entry vanishes so $\rho(A_0(p)) = \infty$.
+
+Section~\ref{sec:prelim} collects the elementary invariance properties and the one-line dual obstruction lemma used throughout the paper. Sections~\ref{sec:thm1} through~\ref{sec:thm5} give self-contained proofs of Theorems~\ref{thm:main} through~\ref{thm:sufficient}. Section~\ref{sec:verification} summarizes our independent formal verification in Lean~4 and zero-float rational arithmetic.
+
+\section{Preliminaries and Dual Obstructions}\label{sec:prelim}
+
+We collect three elementary properties of diagonal stability that make all our refutations completely self-contained.
+
+\begin{lemma}[Basic invariances and dual obstruction]\label{lem:invariance}
+Let $A \in \R^{n \times n}$.
+\begin{enumerate}
+\item[(i)] \textbf{Diagonal scaling:} If $D_L, D_R \in \R^{n \times n}$ are positive diagonal matrices, then $A$ is diagonally stable if and only if $D_L A D_R$ is diagonally stable. Moreover, $A \in \STP_n$ (respectively $\TN_n$, $\OSC_n$) if and only if $D_L A D_R \in \STP_n$ (respectively $\TN_n$, $\OSC_n$).
+\item[(ii)] \textbf{Principal submatrices:} If $A$ is diagonally stable, then every principal submatrix $A[\alpha, \alpha]$ ($\emptyset \neq \alpha \subseteq \{1, \dots, n\}$) is diagonally stable.
+\item[(iii)] \textbf{Rank-$2$ dual obstruction (Barker-Berman-Plemmons~\cite{BarkerBermanPlemmons1978}):} Suppose there exist vectors $w_1, w_2 \in \R^n$ such that the rank-$2$ positive semidefinite matrix $H := w_1 w_1^T + w_2 w_2^T$ satisfies
+\[
+(AH)_{ii} = w_{1,i} (A w_1)_i + w_{2,i} (A w_2)_i < 0 \qquad \text{for all } i = 1, \dots, n.
+\]
+Then $A$ is not diagonally stable. Moreover, there is an open neighborhood $\mathcal{U}$ of $A$ in $\R^{n \times n}$ such that no matrix in $\mathcal{U}$ is diagonally stable.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), let $\widetilde{A} = D_L A D_R$. For any positive diagonal matrix $\widetilde{D}$, set $D := D_R^{-1} \widetilde{D} D_L > 0$. Since positive diagonal matrices commute,
+\[
+\widetilde{D} \widetilde{A} + \widetilde{A}^T \widetilde{D} = \widetilde{D} D_L A D_R + D_R A^T D_L \widetilde{D} = D_R (D A + A^T D) D_R,
+\]
+which is positive definite if and only if $D A + A^T D \succ 0$. Every minor of $D_L A D_R$ equals the corresponding minor of $A$ multiplied by a strictly positive product of diagonal entries of $D_L$ and $D_R$, preserving $\STP_n$, $\TN_n$, and (via the Gantmacher-Krein criterion) $\OSC_n$.
+
+For (ii), if $D A + A^T D \succ 0$, then its principal submatrix $D[\alpha, \alpha] A[\alpha, \alpha] + A[\alpha, \alpha]^T D[\alpha, \alpha]$ is also positive definite.
+
+For (iii), let $D = \diag(d_1, \dots, d_n) > 0$ be arbitrary. Using the identity $w^T (DA + A^T D) w = 2 w^T D A w = 2 \sum_{i=1}^n d_i w_i (Aw)_i$, we obtain
+\[
+w_1^T (DA + A^T D) w_1 + w_2^T (DA + A^T D) w_2 = 2 \sum_{i=1}^n d_i \big( w_{1,i} (A w_1)_i + w_{2,i} (A w_2)_i \big) = 2 \sum_{i=1}^n d_i (AH)_{ii} < 0.
+\]
+Hence $DA + A^T D$ cannot be positive definite, since at least one of $w_1^T (DA + A^T D) w_1$ and $w_2^T (DA + A^T D) w_2$ is strictly negative. Continuity of $B \mapsto (BH)_{ii}$ yields an open neighborhood $\mathcal{U}$ of $A$ on which $(BH)_{ii} < 0$ for every $i = 1, \dots, n$, so no $B \in \mathcal{U}$ is diagonally stable.
+\end{proof}
+
+\begin{lemma}[Extending a $3 \times 3$ $\STP_3$ counterexample to every $n \ge 3$]\label{lem:embed}
+Suppose $M \in \STP_3$ admits a rank-$2$ positive semidefinite matrix $H = w_1 w_1^T + w_2 w_2^T$ with $(MH)_{ii} < 0$ for $i = 1, 2, 3$. Then for every integer $n \ge 3$, there exists a nonempty open cone $\mathcal{C}_n \subset \STP_n$ of matrices that are not diagonally stable.
+\end{lemma}
+
+\begin{proof}
+For $n = 3$, Lemma~\ref{lem:invariance}(iii) directly yields an open neighborhood $\mathcal{U}_3 \subset \STP_3$ of $M$ containing no diagonally stable matrix. For $n \ge 4$, form the block-diagonal matrix $\widetilde{M} := M \oplus I_{n-3} \in \TN_n$, every principal minor of which is strictly positive (being either a principal minor of $M$ or $1$ times one). Let $E_\eta := [\exp(-\eta (i - j)^2)]_{i,j=1}^n$ be the Gaussian kernel matrix, which is strictly totally positive for every $\eta > 0$~\cite{Karlin1968,Pinkus2010} and satisfies $\lim_{\eta \to \infty} E_\eta = I_n$. By the Cauchy-Binet formula, every $k \times k$ minor of $M_\eta := \widetilde{M} E_\eta$ equals
+\[
+\det M_\eta[I, J] = \sum_{|K| = k} \det \widetilde{M}[I, K] \, \det E_\eta[K, J] \ge \det \widetilde{M}[I, I] \, \det E_\eta[I, J] > 0,
+\]
+so $M_\eta \in \STP_n$ for every $\eta > 0$. As $\eta \to \infty$, the leading $3 \times 3$ principal submatrix of $M_\eta$ converges to $M$. By Lemma~\ref{lem:invariance}(iii), for all sufficiently large $\eta$ the leading $3 \times 3$ principal submatrix of $M_\eta$ satisfies $(M_\eta[\{1,2,3\}, \{1,2,3\}] H)_{ii} < 0$ ($i = 1, 2, 3$), and the same strict inequalities persist on an open neighborhood $\mathcal{U}_n \subset \STP_n$ of $M_\eta$. By Lemma~\ref{lem:invariance}(ii)-(iii), no matrix in $\mathcal{U}_n$ is diagonally stable. Scaling by positive scalars preserves both $\STP_n$ and non-diagonal-stability, yielding the nonempty open cone $\mathcal{C}_n := \{c B : c > 0,\ B \in \mathcal{U}_n\}$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:thm1}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+First consider $n = 2$. Every $2 \times 2$ oscillatory matrix $A = \begin{pmatrix} a & b \\ c & d \end{pmatrix}$ satisfies $a, b, c, d > 0$ and $\det A = ad - bc > 0$. Setting $D = \diag(c, b) > 0$ yields the symmetric matrix $DA = \begin{pmatrix} ac & bc \\ bc & bd \end{pmatrix}$, whose leading principal minors are $ac > 0$ and $bc(ad - bc) > 0$. Hence $DA + A^T D = 2 DA \succ 0$, so $A$ is diagonally stable.
+
+Next consider the $3 \times 3$ integer Toeplitz matrix $A_m$ for any integer $m \ge 3$:
+\[
+A_m = \begin{pmatrix} m & m & 1 \\ m-1 & m & m \\ m-2 & m-1 & m \end{pmatrix}.
+\]
+We verify all $19$ minors of $A_m$ explicitly:
+\begin{itemize}
+\item The nine $1 \times 1$ minors are $m$, $m-1$, $m-2$, and $1$, all strictly positive for $m \ge 3$.
+\item The nine $2 \times 2$ minors $\det A_m[\{r_1, r_2\}, \{c_1, c_2\}]$ are
+{\small
+\begin{alignat*}{2}
+\{1,2\}\times\{1,2\} &: m^2 - m(m-1) = m, &\quad
+\{1,2\}\times\{1,3\} &: m^2 - (m-1) = m^2 - m + 1, \\
+\{1,2\}\times\{2,3\} &: m^2 - m = m(m-1), &\quad
+\{1,3\}\times\{1,2\} &: m(m-1) - m(m-2) = m, \\
+\{1,3\}\times\{1,3\} &: m^2 - (m-2) = m^2 - m + 2, &\quad
+\{1,3\}\times\{2,3\} &: m^2 - (m-1) = m^2 - m + 1, \\
+\{2,3\}\times\{1,2\} &: (m-1)^2 - m(m-2) = 1, &\quad
+\{2,3\}\times\{1,3\} &: m(m-1) - m(m-2) = m, \\
+\{2,3\}\times\{2,3\} &: m^2 - m(m-1) = m, &&
+\end{alignat*}
+}%
+all strictly positive for $m \ge 3$.
+\item Expanding along the first row gives the $3 \times 3$ determinant:
+\[
+\det A_m = m \cdot m - m \cdot m + 1 \cdot 1 = 1 > 0.
+\]
+\end{itemize}
+Therefore $A_m \in \STP_3$ with $\det A_m = 1$ for every integer $m \ge 3$.
+
+\medskip
+\noindent\textbf{Case $m \in \{3, 4, 5\}$ (diagonally stable).} By Sylvester's criterion, a symmetric $3 \times 3$ matrix $DA_m + A_m^T D$ is positive definite if and only if its three leading principal minors $(m_1, m_2, m_3)$ are strictly positive. Direct integer arithmetic gives:
+\begin{itemize}
+\item $m = 3$, $D = \diag(1, 2, 4)$:
+\[
+D A_3 + A_3^T D = \begin{pmatrix} 6 & 7 & 5 \\ 7 & 12 & 14 \\ 5 & 14 & 24 \end{pmatrix}, \qquad (m_1, m_2, m_3) = (6, 23, 56) > 0.
+\]
+\item $m = 4$, $D = \diag(1, 3, 8)$:
+\[
+D A_4 + A_4^T D = \begin{pmatrix} 8 & 13 & 17 \\ 13 & 24 & 36 \\ 17 & 36 & 64 \end{pmatrix}, \qquad (m_1, m_2, m_3) = (8, 23, 80) > 0.
+\]
+\item $m = 5$, $D = \diag(10, 31, 99)$:
+\[
+D A_5 + A_5^T D = \begin{pmatrix} 100 & 174 & 307 \\ 174 & 310 & 551 \\ 307 & 551 & 990 \end{pmatrix}, \qquad (m_1, m_2, m_3) = (100, 724, 6106) > 0.
+\]
+\end{itemize}
+Hence $A_3$, $A_4$, and $A_5$ are diagonally stable.
+
+\medskip
+\noindent\textbf{Case $m = 6$ (not diagonally stable).} Define $H_6 := w_1 w_1^T + w_2 w_2^T \succeq 0$ with
+\[
+w_1 = (-414,\ 500,\ -169)^T, \qquad w_2 = (126,\ 75,\ -88)^T.
+\]
+Direct multiplication gives $A_6 w_1 = (347, -84, -170)^T$ and $A_6 w_2 = (1118, 552, 351)^T$, whence
+\begin{align*}
+(A_6 H_6)_{11} &= (-414)(347) + (126)(1118) = -143658 + 140868 = -2790 < 0, \\
+(A_6 H_6)_{22} &= (500)(-84) + (75)(552) = -42000 + 41400 = -600 < 0, \\
+(A_6 H_6)_{33} &= (-169)(-170) + (-88)(351) = 28730 - 30888 = -2158 < 0.
+\end{align*}
+By Lemma~\ref{lem:invariance}(iii), $A_6$ is not diagonally stable.
+
+\medskip
+\noindent\textbf{Case $m \ge 7$ (not diagonally stable, universal certificate).} Define $H_{\ge 7} := v_1 v_1^T + v_2 v_2^T \succeq 0$ with
+\[
+v_1 = (-21,\ 29,\ -12)^T, \qquad v_2 = (10,\ 4,\ -6)^T.
+\]
+For every integer $m$, direct multiplication gives
+\[
+A_m v_1 = (8m - 12,\ 21 - 4m,\ 13 - 4m)^T, \qquad A_m v_2 = (14m - 6,\ 8m - 10,\ 8m - 24)^T,
+\]
+and therefore
+\begin{align*}
+(A_m H_{\ge 7})_{11} &= (-21)(8m - 12) + 10(14m - 6) = 192 - 28m \le -4 < 0, \\
+(A_m H_{\ge 7})_{22} &= 29(21 - 4m) + 4(8m - 10) = 569 - 84m \le -19 < 0, \\
+(A_m H_{\ge 7})_{33} &= (-12)(13 - 4m) + (-6)(8m - 24) = -12 < 0
+\end{align*}
+for all $m \ge 7$. By Lemma~\ref{lem:invariance}(iii), $A_m$ is not diagonally stable for any $m \ge 7$.
+
+Finally, applying Lemma~\ref{lem:embed} to $M = A_6 \in \STP_3$ (with dual certificate $H_6$) yields a nonempty open cone $\mathcal{C}_n \subset \STP_n \subset \OSC_n$ of non-diagonally-stable matrices for every $n \ge 3$.
+\end{proof}
+
+\begin{remark}[Compact single-digit witness $A_9$ and Kraaijevanger Hadamard witness]\label{rem:A9}
+At $m = 9$, the single-digit $\STP_3$ Toeplitz matrix $A_9 = \begin{pmatrix} 9 & 9 & 1 \\ 8 & 9 & 9 \\ 7 & 8 & 9 \end{pmatrix}$ admits the even smaller rank-$2$ certificate $H_9 = u_1 u_1^T + u_2 u_2^T$ with $u_1 = (-11, 15, -6)^T$, $u_2 = (5, 2, -3)^T$, for which $A_9 u_1 = (30, -7, -11)^T$, $A_9 u_2 = (60, 31, 24)^T$, and $\diag(A_9 H_9) = (-30, -43, -6) < 0$. Moreover, $A_9$ admits an explicit Hadamard-product refutation via Kraaijevanger's theorem~\cite{Kraaijevanger1991} (which states that if $A$ is diagonally stable, then $A \circ S$ is positive stable, and in particular $\det(A \circ S) > 0$, for every positive definite correlation matrix $S$): the symmetric Toeplitz correlation matrix
+\[
+S = \begin{pmatrix} 1 & -9/10 & 13/20 \\ -9/10 & 1 & -9/10 \\ 13/20 & -9/10 & 1 \end{pmatrix}
+\]
+has leading principal minors $(1,\ 19/100,\ 21/2000) > 0$ (hence $S \succ 0$), yet the Hadamard product $A_9 \circ S$ satisfies $\det(A_9 \circ S) = -3789/250 < 0$.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:phase}}\label{sec:thm2}
+
+\begin{proof}[Proof of Theorem~\ref{thm:phase}]
+Fix $p \in (0, 1)$. First observe that $A_0(p)$ admits the elementary bidiagonal factorization
+\begin{equation}\label{eq:A0-LU}
+A_0(p) = L_3(p) \, D_3(p) \, U_3(p) :=
+\begin{pmatrix} 1 & 0 & 0 \\ p & 1 & 0 \\ p^2 & p & 1 \end{pmatrix}
+\begin{pmatrix} 1 & 0 & 0 \\ 0 & 1-p & 0 \\ 0 & 0 & 1-p \end{pmatrix}
+\begin{pmatrix} 1 & 1 & 0 \\ 0 & 1 & \frac{1}{1-p} \\ 0 & 0 & 1 \end{pmatrix}.
+\end{equation}
+Here $L_3(p) = E_{3,2}(p) E_{2,1}(p)$ and $U_3(p) = E_{2,3}\!\big(\frac{1}{1-p}\big) E_{1,2}(1)$ are products of elementary bidiagonal matrices with nonnegative off-diagonal entries, where $E_{i,j}(\alpha) := I + \alpha e_i e_j^T$. Every elementary bidiagonal matrix with $\alpha \ge 0$ is totally nonnegative, and $D_3(p)$ is positive diagonal, so by the Cauchy-Binet formula $A_0(p) \in \TN_3$ with $\det A_0(p) = (1 - p)^2 > 0$. Since its subdiagonal and superdiagonal entries ($p$ and $1$) are strictly positive, $A_0(p)$ is oscillatory by the Gantmacher-Krein criterion. Direct computation confirms $A_0(p)^2 = \begin{pmatrix} 1+p & 2 & 1 \\ p(2+p) & 2p+1 & 2 \\ p^2(2+p) & p(2+p) & 1+p \end{pmatrix} \in \STP_3$: its entries are positive, its determinant is $(1 - p)^4 > 0$, and its nine $2 \times 2$ minors are $(1-p)^2$ (three times), $p(1-p)^2$ (twice), $(1-p)^2(2+p)$ (twice), $p^2(1-p)^2$, and $(1-p)^2(1+2p+p^2)$, all strictly positive for $p \in (0, 1)$.
+
+Now introduce the parameter $s := \sqrt{1 - p} \in (0, 1)$, so $p = 1 - s^2$. Note that
+\[
+p < 2\sqrt{2} - 2 \iff 1 - s^2 < 2\sqrt{2} - 2 \iff s^2 > 3 - 2\sqrt{2} = (\sqrt{2} - 1)^2 \iff s^2 + 2s - 1 > 0.
+\]
+
+\medskip
+\noindent\textbf{Sufficiency ($0 < p < p^*$, equivalently $s^2 + 2s - 1 > 0$).} Define the diagonal matrix $D(s) := \diag(1, t_0, d_0)$ with
+\[
+t_0 := \frac{1}{s(1 - s^2)}, \qquad d_0 := \frac{s^4 + 2s^3 + 2s^2 - 2s + 1}{2 s^3 (1 - s^2)^3}.
+\]
+Because $s \in (0, 1)$ and $s^4 + 2s^3 + 2s^2 - 2s + 1 = s^2(s+1)^2 + (s-1)^2 > 0$, both $t_0 > 0$ and $d_0 > 0$, so $D(s) > 0$. A direct algebraic computation of the three leading principal minors $(m_1, m_2, m_3)$ of $S(D(s)) := D(s) A_0(p) + A_0(p)^T D(s)$ yields
+\[
+m_1 = 2, \qquad m_2 = \frac{(s^2 + 1)(s^2 + 2s - 1)}{s^2(1 - s^2)}, \qquad m_3 = \frac{(s^2 + 1)^2 (s^2 + 2s - 1)^2}{2 s^4 (1 - s^2)^4}.
+\]
+Since $s \in (0, 1)$ and $s^2 + 2s - 1 > 0$, all three leading principal minors are strictly positive, so $S(D(s)) \succ 0$ by Sylvester's criterion and $A_0(p)$ is diagonally stable.
+
+\medskip
+\noindent\textbf{Necessity ($A_0(p)$ diagonally stable implies $0 < p < p^*$).} Suppose there exists $D = \diag(d_1, d_2, d_3) > 0$ such that $S(D) := D A_0(p) + A_0(p)^T D \succ 0$. By homogeneity, we may rescale $d_1 = 1$ and write $D = \diag(1, t, d_3)$ with $t, d_3 > 0$, so that
+\[
+S(D) = \begin{pmatrix} 2 & 1 + pt & p^2 d_3 \\ 1 + pt & 2t & t + p d_3 \\ p^2 d_3 & t + p d_3 & 2 d_3 \end{pmatrix}.
+\]
+Positivity of the leading $2 \times 2$ principal minor requires
+\[
+0 < 4t - (1 + pt)^2 = -p^2 t^2 + 2(2 - p)t - 1 = -p^2 (t - t_-)(t - t_+),
+\]
+where, substituting $p = 1 - s^2$ and $(2 - p)^2 - p^2 = 4(1 - p) = 4s^2$, the roots are
+\[
+t_- := \frac{(1 + s^2) - 2s}{(1 - s^2)^2} = \frac{1}{(1 + s)^2}, \qquad t_+ := \frac{(1 + s^2) + 2s}{(1 - s^2)^2} = \frac{1}{(1 - s)^2}.
+\]
+Hence necessarily $t \in (t_-, t_+)$, and in particular $(t - t_-)(t - t_+) < 0$.
+
+Next, expand $\det S(D)$ as a quadratic polynomial in $d_3$:
+\[
+\det S(D) = a \, d_3^2 + b \, d_3 + c,
+\]
+where
+\[
+a = -2 s^2 p^2, \qquad b = 2\big((s^2 + 1)^2 t - s^2 p^2 t^2 - 1\big), \qquad c = -2 t^2.
+\]
+Because $a = -2 s^2 p^2 < 0$, the existence of any real $d_3$ satisfying $\det S(D) > 0$ forces the discriminant $\Delta_{d_3} := b^2 - 4ac$ to be strictly positive. Direct polynomial expansion gives the exact factorization
+\begin{align*}
+\Delta_{d_3} &= 4\big((1 - s)^2 t - 1\big)\big((1 + s)^2 t - 1\big)\big(s^2 (1 - s)^2 t - 1\big)\big(s^2 (1 + s)^2 t - 1\big) \\
+&= 4 s^4 p^4 (t - t_-)(t - t_+)\!\left(t - \frac{t_-}{s^2}\right)\!\left(t - \frac{t_+}{s^2}\right).
+\end{align*}
+Since $(t - t_-)(t - t_+) < 0$, the inequality $\Delta_{d_3} > 0$ forces $(t - t_-/s^2)(t - t_+/s^2) < 0$, and hence $t \in (t_-/s^2, t_+/s^2)$. Therefore the intersection $(t_-, t_+) \cap (t_-/s^2, t_+/s^2)$ must be nonempty, which requires $t_-/s^2 < t_+$, i.e.,
+\[
+\frac{1}{s^2 (1 + s)^2} < \frac{1}{(1 - s)^2} \iff (1 - s)^2 < s^2 (1 + s)^2 \iff 1 - s < s(1 + s) \iff s^2 + 2s - 1 > 0,
+\]
+where the equivalence of squares uses $1 - s > 0$ and $s(1 + s) > 0$ for $s \in (0, 1)$. Thus $p < p^*$.
+\end{proof}
+
+\begin{remark}[Explicit rational dual witness at $p = 6/7 > p^*$]\label{rem:A0-67}
+For $p = 6/7 \approx 0.85714 > p^*$, the rank-$2$ certificate $H_{A_0} := w_1 w_1^T + w_2 w_2^T$ with $w_1 = (-41, 50, -17)^T$ and $w_2 = (15, 9, -11)^T$ gives $A_0(6/7) w_1 = (9, -15/7, -209/49)^T$ and $A_0(6/7) w_2 = (24, 76/7, 379/49)^T$, whence
+\[
+\diag\!\big(A_0(6/7) H_{A_0}\big) = \left(-9,\ -\frac{66}{7},\ -\frac{88}{7}\right) < 0.
+\]
+We use this explicit witness in the proofs of Theorems~\ref{thm:sparsity} and~\ref{thm:classical}(a).
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:sparsity}}\label{sec:thm3}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sparsity}]
+Let $A \in \OSC_n$. By the Gantmacher-Krein criterion, $A \in \TN_n$ is nonsingular and all $n - 1$ first-subdiagonal entries $a_{i+1,i}$ and all $n - 1$ first-superdiagonal entries $a_{i,i+1}$ are strictly positive. Moreover, by the Hadamard-Fischer-Koteljanskii inequality for totally nonnegative matrices~\cite[Theorem~1.7.2]{FallatJohnson2011}, $0 < \det A \le \prod_{i=1}^n a_{ii}$, so every diagonal entry $a_{ii}$ is strictly positive. Hence every $A \in \OSC_n$ satisfies $\nnz(A) \ge n + 2(n - 1) = 3n - 2$, with equality if and only if $A$ is tridiagonal. Every tridiagonal oscillatory matrix is diagonally symmetrizable (and therefore diagonally stable by Theorem~\ref{thm:sufficient}(a), or directly by Carlson, Datta, and Johnson~\cite{CarlsonDattaJohnson1982}).
+
+Conversely, let $n \ge 3$, fix $p = 6/7$ and $\varepsilon = 1/10$, and define
+\[
+B_n := L_n D_n U_n,
+\]
+where
+\begin{align*}
+L_n &:= E_{3, 2}(p) \, E_{2, 1}(p) \, E_{4, 3}(\varepsilon) \, E_{5, 4}(\varepsilon) \cdots E_{n, n-1}(\varepsilon), \\
+D_n &:= \diag(1,\ 1 - p,\ 1 - p,\ 1,\ \dots,\ 1), \\
+U_n &:= E_{n-1, n}(\varepsilon) \cdots E_{3, 4}(\varepsilon) \, E_{2, 3}\!\left(\frac{1}{1 - p}\right) E_{1, 2}(1).
+\end{align*}
+Let us compute $B_n$ explicitly. Because $e_j^T e_k = 0$ whenever $j \neq k$, multiplying the factors $E_{k, k-1}(\varepsilon)$ ($k = 4, \dots, n$) in ascending order on the right of $E_{3,2}(p) E_{2,1}(p) = L_3(p) \oplus I_{n-3}$ produces zero cross terms; thus $L_n$ has $L_3(p)$ in its leading $3 \times 3$ block, $\varepsilon$ in positions $(k, k - 1)$ for $k = 4, \dots, n$, and $1$ on the diagonal. Similarly, multiplying $E_{k-1, k}$ in descending order produces zero cross terms, so $U_n$ is upper bidiagonal with $1$ on the diagonal and superdiagonal entries $(1,\ \frac{1}{1-p},\ \varepsilon,\ \dots,\ \varepsilon)$. Carrying out the product $L_n D_n U_n$ explicitly yields:
+\begin{itemize}
+\item The leading $3 \times 3$ principal submatrix $B_n[\{1,2,3\}, \{1,2,3\}]$ equals $L_3(p) D_3(p) U_3(p) = A_0(6/7)$ (using~\eqref{eq:A0-LU}), which has $8$ nonzero entries (all except position $(1, 3)$).
+\item For $k = 4, \dots, n$: row $k$ of $L_n D_n$ has $\varepsilon$ in column $k - 1$ (multiplied by $1 - p$ when $k = 4$, and by $1$ when $k \ge 5$) and $1$ in column $k$. Multiplying on the right by the upper bidiagonal matrix $U_n$ gives nonzeros in row $k$ only at columns $k - 1$, $k$, and (when $k < n$) $k + 1$:
+\begin{align*}
+(B_n)_{3,4} &= (1 - p)\varepsilon = \frac{1}{70}, & (B_n)_{4,3} &= (1 - p)\varepsilon = \frac{1}{70}, & (B_n)_{4,4} &= 1 + (1 - p)\varepsilon^2 = \frac{701}{700},
+\end{align*}
+and for $k \ge 5$:
+\begin{align*}
+(B_n)_{k-1,k} &= \varepsilon = \frac{1}{10}, & (B_n)_{k,k-1} &= \varepsilon = \frac{1}{10}, & (B_n)_{k,k} &= 1 + \varepsilon^2 = \frac{101}{100}.
+\end{align*}
+All other entries outside the leading $3 \times 3$ block and the tridiagonal band are identically zero.
+\end{itemize}
+Counting $\nnz(B_n)$ directly, the leading $3 \times 3$ block contributes $8$ nonzero entries, and each additional index $k = 4, \dots, n$ contributes exactly $3$ new strictly positive entries, namely $(k - 1, k)$, $(k, k - 1)$, and $(k, k)$. Thus
+\[
+\nnz(B_n) = 8 + 3(n - 3) = 3n - 1.
+\]
+Because $B_n$ is a product of elementary bidiagonal matrices with positive off-diagonal entries and a positive diagonal matrix $D_n$, the Cauchy-Binet formula implies $B_n \in \TN_n$. Its determinant is $\det B_n = \det D_n = (1 - p)^2 = 1/49 > 0$, and every entry on its first subdiagonal and first superdiagonal is strictly positive ($p, 1, (1-p)\varepsilon, \varepsilon > 0$). By the Gantmacher-Krein criterion, $B_n$ is oscillatory. Finally, since its leading $3 \times 3$ principal submatrix is $A_0(6/7)$, which is not diagonally stable by Theorem~\ref{thm:phase} (and Remark~\ref{rem:A0-67}), Lemma~\ref{lem:invariance}(ii) implies that $B_n$ is not diagonally stable.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:classical}}\label{sec:thm4}
+
+We treat the three classical strictly totally positive families in turn, giving completely self-contained proofs of strict total positivity and non-diagonal-stability for every $n \ge 3$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:classical}(a): STP Toeplitz matrices]
+For $\varepsilon > 0$, consider the Laurent symbol
+\[
+F_\varepsilon(z) = F_0(z) \, e^{\varepsilon(z + z^{-1})}, \qquad F_0(z) := \frac{1 + 12z}{1 - \tfrac{1}{2}z^{-1}} = 12z + \sum_{j=0}^{\infty} 7 \cdot 2^{-j} z^{-j},
+\]
+which converges absolutely on the annulus $\frac{1}{2} < |z| < \infty$. Write $F_\varepsilon(z) = \sum_{k \in \Z} c_k(\varepsilon) z^k$ and let $L(g) := [g_{j-i}]_{i,j \in \Z}$ denote the bi-infinite Toeplitz operator of an absolutely convergent Laurent series $g(z) = \sum_{k \in \Z} g_k z^k$, so that $T_n(F_\varepsilon) = L(F_\varepsilon)[\{1,\dots,n\}, \{1,\dots,n\}]$.
+
+\medskip
+\noindent\textbf{Step 1: Self-contained proof that $T_n(F_\varepsilon) \in \STP_n$ for every $n \ge 1$ and $\varepsilon > 0$.}
+We factor the bi-infinite Toeplitz matrix as
+\[
+L(F_\varepsilon) = L(1 + 12z) \, L\!\left((1 - \tfrac{1}{2}z^{-1})^{-1}\right) L(e^{\varepsilon z}) \, L(e^{\varepsilon z^{-1}}),
+\]
+where every product converges absolutely because each Laurent symbol is absolutely summable on $|z| = 1$.
+\begin{enumerate}
+\item[(1)] \emph{$L(1 + \alpha z)$ ($\alpha > 0$) is totally nonnegative.} We prove $\det L(1+\alpha z)[I, J] \ge 0$ by induction on $k = |I| = |J|$ for $I = \{i_1 < \dots < i_k\}$ and $J = \{j_1 < \dots < j_k\}$. If $j_1 < i_1$, column $1$ vanishes; if $j_1 > i_1 + 1$, row $1$ vanishes; if $j_1 = i_1$, column $1$ is $e_1$ so the determinant reduces to $\det L[I \setminus \{i_1\}, J \setminus \{j_1\}] \ge 0$; if $j_1 = i_1 + 1$, row $1$ is $\alpha e_1^T$ so the determinant reduces to $\alpha \det L[I \setminus \{i_1\}, J \setminus \{j_1\}] \ge 0$.
+\item[(2)] \emph{$L((1 - \beta z^{-1})^{-1})$ ($\beta > 0$) is totally nonnegative.} Its $(i, j)$ entry is $\beta^{i-j}$ for $i \ge j$ and $0$ for $i < j$. Again induct on $k = |I| = |J|$. If $i_1 < j_1$, row $1$ vanishes. For $k = 1$ with $i_1 \ge j_1$, the minor is $\beta^{i_1 - j_1} > 0$. For $k \ge 2$ with $i_1 \ge j_1$: if $i_1 < j_2$, then row $1$ is $\beta^{i_1 - j_1} e_1^T$ so the determinant reduces to $\beta^{i_1 - j_1} \det L[I \setminus \{i_1\}, J \setminus \{j_1\}] \ge 0$; if $i_1 \ge j_2$, then for every $r \ge 1$ we have $i_r \ge i_1 \ge j_2 > j_1$, so column $1$ equals $\beta^{j_2 - j_1}$ times column $2$ and the determinant vanishes.
+\item[(3)] \emph{$L(e^{\varepsilon z})$ and $L(e^{\varepsilon z^{-1}}) = L(e^{\varepsilon z})^T$ are totally nonnegative, and $\det L(e^{\varepsilon z})[I, K] > 0$ whenever $K = \{M+1, \dots, M+k\}$ with $M \ge i_k$.} For each $N \ge 1$, the banded matrix $L(1 + \frac{\varepsilon}{N}z)^N$ is totally nonnegative by (1) and the finite Cauchy-Binet formula. Taking $N \to \infty$, every finite submatrix of $L(1 + \frac{\varepsilon}{N}z)^N$ converges entrywise to the corresponding submatrix of $L(e^{\varepsilon z})$, so $L(e^{\varepsilon z})$ is totally nonnegative. For $K = \{M+1, \dots, M+k\}$ with $M \ge i_k$, every $M + c - i_r \ge 1$, and factoring out $\varepsilon^{M - i_r}/(M + k - i_r)!$ from row $r$ and $\varepsilon^c$ from column $c$ gives
+\[
+\det L(e^{\varepsilon z})[I, K] = \left(\prod_{r=1}^k \frac{\varepsilon^{M - i_r + r}}{(M + k - i_r)!}\right) \det\!\left[\prod_{s=c+1}^k (M + s - i_r)\right]_{r,c=1}^k.
+\]
+Column $c$ of the remaining matrix is a polynomial in $i_r$ of degree $k - c$ with leading term $(-1)^{k-c} i_r^{k-c}$. Elementary column operations reduce it to $[(-1)^{k-c} i_r^{k-c}]_{r,c=1}^k$; reversing column order and removing the signs multiplies by $(-1)^{\binom{k}{2}} (-1)^{\binom{k}{2}} = 1$, leaving the Vandermonde determinant $\prod_{1 \le r < s \le k} (i_s - i_r) > 0$.
+\item[(4)] \emph{Strict total positivity of $L(e^{\varepsilon(z+z^{-1})})$ and $L(F_\varepsilon)$.} By absolute convergence of the Cauchy-Binet expansion of $L(e^{\varepsilon(z+z^{-1})}) = L(e^{\varepsilon z}) L(e^{\varepsilon z^{-1}})$, for any $k$-element subsets $I, J \subset \Z$,
+\[
+\det L(e^{\varepsilon(z+z^{-1})})[I, J] = \sum_{|K| = k} \det L(e^{\varepsilon z})[I, K] \, \det L(e^{\varepsilon z})[J, K] > 0,
+\]
+because every term is nonnegative and the single term $K = \{M+1, \dots, M+k\}$ with $M = \max(i_k, j_k)$ is strictly positive by (3). Likewise, $L(F_0) = L(1+12z) L((1 - \frac{1}{2}z^{-1})^{-1})$ is totally nonnegative by (1)-(2), and every principal minor satisfies
+\[
+\det L(F_0)[I, I] \ge \det L(1 + 12z)[I, I] \, \det L\!\left((1 - \tfrac{1}{2}z^{-1})^{-1}\right)[I, I] = 1 \cdot 1 = 1.
+\]
+Hence the absolutely convergent Cauchy-Binet expansion of $L(F_\varepsilon) = L(F_0) L(e^{\varepsilon(z+z^{-1})})$ satisfies
+\[
+\det L(F_\varepsilon)[I, J] \ge \det L(F_0)[I, I] \, \det L(e^{\varepsilon(z+z^{-1})})[I, J] > 0.
+\]
+\end{enumerate}
+Restricting to $I, J \subseteq \{1, \dots, n\}$ proves $T_n(F_\varepsilon) \in \STP_n$ for every $n \ge 1$ and $\varepsilon > 0$.
+
+\medskip
+\noindent\textbf{Step 2: Non-diagonal-stability for all $0 < \varepsilon \le 10^{-4}$ and all $n \ge 3$.}
+By Lemma~\ref{lem:invariance}(ii), it suffices to show that the leading $3 \times 3$ principal submatrix $T_3(F_\varepsilon)$ fails diagonal stability. At $\varepsilon = 0$, the coefficients $c_1(0) = 12$, $c_0(0) = 7$, $c_{-1}(0) = 7/2$, $c_{-2}(0) = 7/4$, and $c_2(0) = 0$ give
+\[
+T_3(F_0) = \begin{pmatrix} 7 & 12 & 0 \\ 7/2 & 7 & 12 \\ 7/4 & 7/2 & 7 \end{pmatrix} = 7 \, D^{-1} A_0(6/7) \, D, \qquad D = \diag\!\left(1,\ \frac{12}{7},\ \frac{144}{49}\right).
+\]
+Transforming the dual vectors $w_1 = (-41, 50, -17)^T$, $w_2 = (15, 9, -11)^T$ from Remark~\ref{rem:A0-67} by $144 D^{-1} = \diag(144, 84, 49)$ yields integer vectors
+\[
+u_1 = (-5904,\ 4200,\ -833)^T, \qquad u_2 = (2160,\ 756,\ -539)^T,
+\]
+and the rank-$2$ positive semidefinite matrix $H_T := u_1 u_1^T + u_2 u_2^T$ satisfies
+\[
+\diag\!\big(T_3(F_0) H_T\big) = (-1306368,\ -465696,\ -211288).
+\]
+Now write $e^{\varepsilon(z + z^{-1})} = \sum_{m \in \Z} I_{|m|}(2\varepsilon) z^m$, where $I_m(x) = \sum_{r=0}^{\infty} \frac{(x/2)^{m+2r}}{r!(m+r)!} > 0$ are the modified Bessel functions, satisfying $I_0(2\varepsilon) \ge 1$ and $\sum_{m \in \Z} I_{|m|}(2\varepsilon) = e^{2\varepsilon}$. Since $0 \le c_\ell(0) \le 12$ for every $\ell \in \Z$, we obtain for every $k \in \Z$ and every $0 < \varepsilon \le 10^{-4}$:
+\[
+0 \le c_k(\varepsilon) - c_k(0) = c_k(0)\big(I_0(2\varepsilon) - 1\big) + \sum_{m \neq 0} c_{k-m}(0) I_{|m|}(2\varepsilon) \le 12(e^{2\varepsilon} - 1).
+\]
+Because $e^x - 1 = \sum_{r=1}^{\infty} \frac{x^r}{r!} \le x \sum_{r=0}^{\infty} (x/2)^r = \frac{x}{1 - x/2} \le \frac{3}{2}x$ for all $0 < x \le \frac{2}{3}$, setting $x = 2\varepsilon \le 2 \cdot 10^{-4}$ gives $|c_k(\varepsilon) - c_k(0)| \le 12(3\varepsilon) = 36\varepsilon$.
+
+Let $\gamma_i := \sum_{j=1}^3 |(H_T)_{ji}|$ denote the column $\ell_1$ norms of $H_T$; exact integer arithmetic gives
+\[
+(\gamma_1, \gamma_2, \gamma_3) = (66440448,\ 45281460,\ 8644286).
+\]
+Hence, for every $0 < \varepsilon \le 10^{-4}$ and each $i \in \{1, 2, 3\}$,
+\begin{align*}
+\big(T_3(F_\varepsilon) H_T\big)_{ii} &= \big(T_3(F_0) H_T\big)_{ii} + \sum_{j=1}^3 \big(c_{j-i}(\varepsilon) - c_{j-i}(0)\big) (H_T)_{ji} \\
+&\le \big(T_3(F_0) H_T\big)_{ii} + 36 \cdot 10^{-4} \gamma_i.
+\end{align*}
+Evaluating these three exact rational upper bounds yields
+\begin{align*}
+\big(T_3(F_\varepsilon) H_T\big)_{11} &\le -1306368 + \frac{36 \cdot 66440448}{10000} = -\frac{666988992}{625} < 0, \\
+\big(T_3(F_\varepsilon) H_T\big)_{22} &\le -465696 + \frac{36 \cdot 45281460}{10000} = -\frac{37835343}{125} < 0, \\
+\big(T_3(F_\varepsilon) H_T\big)_{33} &\le -211288 + \frac{36 \cdot 8644286}{10000} = -\frac{1126053565}{6250} < 0.
+\end{align*}
+By Lemma~\ref{lem:invariance}(ii)-(iii), $T_n(F_\varepsilon)$ is not diagonally stable for any $n \ge 3$ and any $0 < \varepsilon \le 10^{-4}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:classical}(b): STP Cauchy matrices]
+For $n \ge 3$, set $x_i = i$ ($1 \le i \le n$), $y_1 = 1$, and $y_j = 18 + j$ ($2 \le j \le n$). Since $0 < x_1 < \dots < x_n$ and $0 < y_1 < \dots < y_n$, every $k \times k$ minor of $C_n = [(x_i + y_j)^{-1}]$ is strictly positive by Cauchy's determinant identity:
+\[
+\det C_n[I, J] = \frac{\prod_{1 \le r < s \le k} (x_{i_s} - x_{i_r})(y_{j_s} - y_{j_r})}{\prod_{r=1}^k \prod_{s=1}^k (x_{i_r} + y_{j_s})} > 0.
+\]
+Hence $C_n \in \STP_n$. Its leading $3 \times 3$ principal submatrix is
+\[
+C_3 = \begin{pmatrix} 1/2 & 1/21 & 1/22 \\ 1/3 & 1/22 & 1/23 \\ 1/4 & 1/23 & 1/24 \end{pmatrix}.
+\]
+Define $H_C := w_1 w_1^T + w_2 w_2^T \succeq 0$ with $w_1 = (111, -10000, 9679)^T$ and $w_2 = (-70, 734, 759)^T$. Direct rational arithmetic gives
+\[
+C_3 w_1 = \left(\frac{4450}{231},\ \frac{830}{253},\ -\frac{2065}{552}\right)^T, \qquad C_3 w_2 = \left(\frac{1447}{42},\ \frac{1420}{33},\ \frac{8471}{184}\right)^T,
+\]
+and therefore
+\[
+\diag(C_3 H_C) = \left(-\frac{63145}{231},\ -\frac{927560}{759},\ -\frac{174667}{138}\right) < 0.
+\]
+By Lemma~\ref{lem:invariance}(ii)-(iii), $C_n$ is not diagonally stable for any $n \ge 3$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:classical}(c): STP Vandermonde and exponential-kernel matrices]
+For $n \ge 3$, set $x_1 = 99$, $x_2 = 100$, and $x_i = 122 + i$ ($3 \le i \le n$), so $0 < x_1 < \dots < x_n$. Every $k \times k$ minor of $V_n = [x_i^{j-1}]_{i,j=1}^n$ is a generalized Vandermonde determinant of strictly increasing positive nodes $x_{i_1} < \dots < x_{i_k}$ and strictly increasing nonnegative integer exponents $0 \le j_1 - 1 < \dots < j_k - 1$; equivalently, $V_n = [\exp((\log x_i)(j - 1))]$ is an exponential-kernel matrix with strictly increasing nodes $\log x_1 < \dots < \log x_n$ and $0 < 1 < \dots < n - 1$, which is strictly totally positive~\cite{GantmacherKrein1950,Karlin1968,Pinkus2010}.
+
+Its leading $3 \times 3$ principal submatrix is
+\[
+V_3 = \begin{pmatrix} 1 & 99 & 9801 \\ 1 & 100 & 10000 \\ 1 & 125 & 15625 \end{pmatrix}.
+\]
+Define $H_V := w_1 w_1^T + w_2 w_2^T \succeq 0$ with
+\[
+w_1 = (-3851100,\ 50000,\ -115)^T, \qquad w_2 = (-356400,\ -900,\ 82)^T.
+\]
+Direct integer arithmetic gives
+\[
+V_3 w_1 = (-28215,\ -1100,\ 602025)^T, \qquad V_3 w_2 = (358182,\ 373600,\ 812350)^T,
+\]
+and therefore
+\[
+\diag(V_3 H_V) = (-18997278300,\ -391240000,\ -2620175) < 0.
+\]
+By Lemma~\ref{lem:invariance}(ii)-(iii), $V_n$ is not diagonally stable for any $n \ge 3$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:sufficient}}\label{sec:thm5}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sufficient}]
+\textbf{Part (a).} Suppose $A \in \TN_n$ is nonsingular and $D = \diag(d_1, \dots, d_n) > 0$ satisfies $S := DA = A^T D$. Because $A \in \TN_n$ is nonsingular, the Hadamard-Fischer-Koteljanskii inequality~\cite[Theorem~1.7.2]{FallatJohnson2011} implies that every principal minor $\det A[\alpha, \alpha]$ is strictly positive (since $0 < \det A \le \det A[\alpha, \alpha] \det A[\alpha^c, \alpha^c]$). Consequently, every leading principal minor of the symmetric matrix $S = DA$ satisfies
+\[
+\det S[\{1,\dots,k\}, \{1,\dots,k\}] = \left(\prod_{i=1}^k d_i\right) \det A[\{1,\dots,k\}, \{1,\dots,k\}] > 0.
+\]
+By Sylvester's criterion, $S \succ 0$, and hence $DA + A^T D = 2S \succ 0$, so $A$ is diagonally stable.
+
+The listed families all satisfy $DA = A^T D$ for an explicit $D > 0$: symmetric $\TN$, Hankel $\TN$, and symmetric Cauchy matrices take $D = I_n$; Gaussian-kernel Toeplitz matrices $A_{ij} = e^{-\alpha(i - j - \mu)^2}$ satisfy $D_{ii} A_{ij} = e^{-\alpha \mu^2} e^{-2\alpha\mu(i+j)} e^{-\alpha(i-j)^2}$ with $D = \diag(e^{-4\alpha\mu i}) > 0$; and tridiagonal oscillatory matrices satisfy $d_i a_{i,i+1} = d_{i+1} a_{i+1,i}$ with $d_1 = 1$ and $d_{i+1} = d_i a_{i,i+1}/a_{i+1,i} > 0$. Finally, for $A \in \R_{>0}^{3 \times 3}$, the equations $d_1 a_{12} = d_2 a_{21}$, $d_2 a_{23} = d_3 a_{32}$, and $d_1 a_{13} = d_3 a_{31}$ admit a positive solution $(d_1, d_2, d_3)$ if and only if substituting $d_2 = d_1 a_{12}/a_{21}$ and $d_3 = d_1 a_{12}a_{23}/(a_{21}a_{32})$ into the third equation holds, which is equivalent to $\rho(A) = \frac{a_{12}a_{23}a_{31}}{a_{21}a_{32}a_{13}} = 1$.
+
+\medskip
+\noindent\textbf{Symmetric-bidiagonal normalization (used in both (b) and (c)).}
+Let $n \ge 2$ and let $A = [a_{ij}] \in \R_{>0}^{n \times n}$ satisfy $a_{ij} a_{i+1,j+1} \ge \lambda \, a_{i,j+1} a_{i+1,j}$ for all $1 \le i, j \le n - 1$, where $\lambda > 1$. Define positive diagonal matrices $D_L = \diag(\ell_1, \dots, \ell_n)$ and $D_R = \diag(r_1, \dots, r_n)$ by setting $\ell_1 = 1$,
+\[
+\ell_{i+1} := \ell_i \sqrt{\frac{a_{ii} a_{i,i+1}}{a_{i+1,i+1} a_{i+1,i}}} > 0 \quad (1 \le i \le n - 1), \qquad r_i := \frac{1}{\ell_i a_{ii}} > 0 \quad (1 \le i \le n).
+\]
+Set $\widetilde{A} := D_L A D_R = [\widetilde{a}_{ij}]$. Direct substitution yields $\widetilde{a}_{ii} = 1$ for all $i = 1, \dots, n$, and
+\[
+\widetilde{a}_{i,i+1} = \widetilde{a}_{i+1,i} = \sqrt{\frac{a_{i,i+1} a_{i+1,i}}{a_{ii} a_{i+1,i+1}}} \le \lambda^{-1/2} \qquad (1 \le i \le n - 1).
+\]
+Because positive diagonal scaling preserves all $2 \times 2$ minor ratios, $\widetilde{A}$ also satisfies $\widetilde{a}_{ij} \widetilde{a}_{i+1,j+1} \ge \lambda \, \widetilde{a}_{i,j+1} \widetilde{a}_{i+1,j}$ for all $1 \le i, j \le n - 1$. By Lemma~\ref{lem:invariance}(i), $A$ is diagonally stable (respectively $\STP_n$) if and only if $\widetilde{A}$ is diagonally stable (respectively $\STP_n$). In particular, if $M := \frac{1}{2}(\widetilde{A} + \widetilde{A}^T) \succ 0$, then $A$ is diagonally stable with explicit Lyapunov scaling $D = D_L D_R^{-1} = \diag(\ell_1^2 a_{11}, \dots, \ell_n^2 a_{nn}) > 0$.
+
+\medskip
+\noindent\textbf{Part (b).} Take $n = 3$ and $\lambda = 2$, and apply the normalization above so that
+\[
+\widetilde{A} = \begin{pmatrix} 1 & x & u \\ x & 1 & y \\ v & y & 1 \end{pmatrix},
+\]
+with $0 < x, y \le 1/\sqrt{2}$ and $u, v > 0$. The remaining two contiguous ratio bounds $(i,j) = (1,2)$ and $(2,1)$ give $xy \ge 2 u$ and $xy \ge 2 v$, so $0 < u, v \le xy/2$.
+
+First, we check that $\widetilde{A} \in \STP_3$: all entries are positive; all four contiguous $2 \times 2$ minors are $\ge 1 - \frac{1}{2} = \frac{1}{2} > 0$ or $\ge \frac{1}{2}xy > 0$; all four semi-contiguous $2 \times 2$ minors are $y - xu \ge y(1 - x^2/2) > 0$, $y - xv > 0$, $x - yv \ge x(1 - y^2/2) > 0$, and $x - yu > 0$; the corner $2 \times 2$ minor is $1 - uv \ge 1 - x^2 y^2/4 \ge 15/16 > 0$; and the $3 \times 3$ determinant satisfies
+\[
+\det \widetilde{A} = (1 - x^2 - y^2) + u(xy - v) + xy v \ge 0 + u \cdot \frac{xy}{2} + xy v > 0,
+\]
+since $x^2 + y^2 \le 1$ and $v \le xy/2$.
+
+Second, let $z := (u + v)/2 \in (0, xy/2]$, so the symmetric part is $M = \frac{1}{2}(\widetilde{A} + \widetilde{A}^T) = \begin{pmatrix} 1 & x & z \\ x & 1 & y \\ z & y & 1 \end{pmatrix}$. Its leading principal minors are $m_1 = 1 > 0$, $m_2 = 1 - x^2 \ge 1/2 > 0$, and
+\[
+m_3 = \det M = (1 - x^2 - y^2) + z(2xy - z) \ge 0 + z\left(2xy - \frac{xy}{2}\right) = \frac{3}{2} xyz > 0.
+\]
+Hence $M \succ 0$ by Sylvester's criterion, so $\widetilde{A}$ (and therefore $A$) is diagonally stable.
+
+To prove sharpness in $\R_{>0}^{3 \times 3}$, fix any $\lambda \in (1, 2)$, put $x := \lambda^{-1/2} > 1/\sqrt{2}$, and consider the symmetric positive matrix
+\[
+A_\varepsilon := \begin{pmatrix} 1 & x & \varepsilon \\ x & 1 & x \\ \varepsilon & x & 1 \end{pmatrix}, \qquad 0 < \varepsilon \le \frac{x^2}{\lambda}.
+\]
+Its four contiguous $2 \times 2$ ratios are $1/x^2 = \lambda$ (twice) and $x^2/\varepsilon \ge \lambda$ (twice). However, $\det A_\varepsilon = (1 - 2/\lambda) + \varepsilon(2/\lambda - \varepsilon) < 0$ for all sufficiently small $\varepsilon > 0$ (since $1 - 2/\lambda < 0$). Hence $A_\varepsilon$ is neither strictly totally positive nor a $P$-matrix, and therefore not diagonally stable.
+
+\medskip
+\noindent\textbf{Part (c).} Let $n \ge 2$ and $\lambda \ge \lambda_{\mathrm{univ}}$, and form the normalized matrix $\widetilde{A} = D_L A D_R$. First, since $\lambda \ge \lambda_{\mathrm{univ}} > 4$, the Katkova-Vishnyakova theorem~\cite{KatkovaVishnyakova2006} (which guarantees strict total positivity whenever $\lambda \ge 4\cos^2(\pi/(n+1))$) immediately implies $A \in \STP_n$.
+
+To prove diagonal stability, we bound every off-diagonal entry $\widetilde{a}_{ij}$ ($1 \le i < j \le n$) with $k := j - i \ge 1$. Define $q(r, c) := \widetilde{a}_{r, c+1}/\widetilde{a}_{r, c}$ for $1 \le r \le c \le n - 1$. The contiguous ratio inequality states $q(r, c)/q(r+1, c) \le \lambda^{-1}$. For each fixed $c \in \{i + 1, \dots, j - 1\}$, telescoping over $r = i, \dots, c - 1$ and using $\widetilde{a}_{c, c} = 1$ gives
+\[
+\frac{\widetilde{a}_{i, c+1}}{\widetilde{a}_{i, c} \widetilde{a}_{c, c+1}} = \frac{q(i, c)}{q(c, c)} = \prod_{r=i}^{c-1} \frac{q(r, c)}{q(r+1, c)} \le \lambda^{-(c - i)}.
+\]
+Multiplying over $c = i + 1, \dots, j - 1$ telescopes the intermediate factors $\widetilde{a}_{i, c}$ and yields
+\[
+\frac{\widetilde{a}_{i, j}}{\prod_{m=i}^{j-1} \widetilde{a}_{m, m+1}} = \prod_{c=i+1}^{j-1} \frac{\widetilde{a}_{i, c+1}}{\widetilde{a}_{i, c} \widetilde{a}_{c, c+1}} \le \prod_{c=i+1}^{j-1} \lambda^{-(c - i)} = \lambda^{-\binom{k}{2}}.
+\]
+Since $\widetilde{a}_{m, m+1} \le \lambda^{-1/2}$ for every $m$, we obtain
+\[
+\widetilde{a}_{ij} \le \lambda^{-\binom{k}{2}} \lambda^{-k/2} = \lambda^{-k^2/2} = \lambda^{-(j-i)^2/2}.
+\]
+Applying the identical argument to $\widetilde{A}^T$ gives $\widetilde{a}_{ji} \le \lambda^{-(j-i)^2/2}$ as well.
+
+Therefore, the symmetric part $M = \frac{1}{2}(\widetilde{A} + \widetilde{A}^T)$ satisfies $M_{ii} = 1$ and $0 < M_{ij} \le \lambda^{-(i-j)^2/2}$ for all $i \neq j$. For every row $i \in \{1, \dots, n\}$, each distance $k = |i - j| \in \{1, \dots, n - 1\}$ occurs at most twice (and no distance $k \ge n$ occurs), so
+\[
+\sum_{j \neq i} |M_{ij}| \le 2 \sum_{k=1}^{n-1} \lambda^{-k^2/2} < 2 \sum_{k=1}^{\infty} \lambda^{-k^2/2} \le 2 \sum_{k=1}^{\infty} \lambda_{\mathrm{univ}}^{-k^2/2} = 1 = M_{ii}.
+\]
+By Gershgorin's circle theorem, $M$ is strictly diagonally dominant with positive diagonal entries and hence positive definite. Thus $A$ is diagonally stable (with explicit $D = \diag(\ell_1^2 a_{11}, \dots, \ell_n^2 a_{nn})$).
+
+Finally, we bracket $\lambda_{\mathrm{univ}}$ rigorously in pure rational arithmetic. Set $r := \lambda^{1/2} > 1$ and $\Theta(r) := 2 \sum_{k=1}^{\infty} r^{-k^2}$, which is continuous and strictly decreasing on $(1, \infty)$ with $\lim_{r \to 1^+} \Theta(r) = \infty$ and $\lim_{r \to \infty} \Theta(r) = 0$. For every $k \ge 5$, one has $k^2 - (25 + 11(k - 5)) = (k - 5)(k - 6) \ge 0$, whence
+\[
+2 \sum_{k=1}^{4} r^{-k^2} < \Theta(r) \le 2\left(\sum_{k=1}^{4} r^{-k^2} + \frac{r^{-25}}{1 - r^{-11}}\right).
+\]
+Evaluating the rational lower bound at $r_{\mathrm{lo}} = 2193304/10^6$ gives $\Theta(r_{\mathrm{lo}}) > 1$, while evaluating the rational upper bound at $r_{\mathrm{hi}} = 2193305/10^6$ gives $\Theta(r_{\mathrm{hi}}) < 1$. Therefore $\lambda_{\mathrm{univ}} \in (r_{\mathrm{lo}}^2, r_{\mathrm{hi}}^2) \subset (4.81058, 4.81059)$. At $\lambda = 5$, using $r_5 := 2236/1000 < \sqrt{5}$ ($r_5^2 = 4.999696 < 5$) yields $\Theta(\sqrt{5}) < \Theta(r_5) < 0.976 < 1$, giving a uniform strict diagonal-dominance margin exceeding $0.024$ in every dimension $n \ge 2$.
+\end{proof}
+
+\section{Formal and Independent Computational Verification}\label{sec:verification}
+
+All exact algebraic identities, strict total positivity checks, rational dual certificates, primal Sylvester witnesses, and rational tail brackets in this paper are independently verified across four layers in the accompanying MIT-licensed software repository\footnote{\url{https://github.com/lluiseriksson/berman-hershkowitz-diagonal-stability}}:
+\begin{enumerate}
+\item \textbf{Formal proof in Lean~4.36.0 (\texttt{Init}-only):} The file \texttt{lean/BermanHershkowitz.lean} compiles cleanly under \texttt{-DwarningAsError=true} and proves $15$ self-contained theorems covering Lemma~\ref{lem:invariance}(iii), Sylvester's $3 \times 3$ criterion, the full classification of $A_m$ ($m = 3, 4, 5$, $m = 6$, all $m \ge 7$, and compact $A_9$ including the Kraaijevanger determinant), the interval-disjointness algebra of Theorem~\ref{thm:phase}, the $A_0(6/7)$ witness, the exact cleared-denominator Cauchy witness $42504 C_3$, the Vandermonde witness $V_3$, and the scaled determinant positivity of Theorem~\ref{thm:sufficient}(b). Auditing via \texttt{AuditAxioms.lean} confirms zero \texttt{sorry}, zero \texttt{native\_decide}, zero \texttt{Classical.choice}, and axioms contained in $\{\texttt{propext}, \texttt{Quot.sound}\}$.
+\item \textbf{Zero-float exact rational verification:} \texttt{verify/verify\_zero\_float.py} enforces an AST invariant of $(0, 0, 0)$ (zero float literals, zero \texttt{float()} calls, zero floating-point library imports) and verifies every minor, Lyapunov leading minor, BBP dual diagonal, Kraaijevanger Hadamard determinant, $(3n-1)$-nonzero oscillatory matrix $B_n$ ($n = 3, 4, 5$), Bessel $\ell_1$-perturbation upper bound for $T_3(F_\varepsilon)$, Cauchy and Vandermonde witnesses, and the rational bracket $\lambda_{\mathrm{univ}} \in (4.81058, 4.81059)$.
+\item \textbf{55-digit \texttt{mpmath} verification:} \texttt{verify/hp\_check.py} independently verifies $p^*$, $\lambda_{\mathrm{univ}}$ to $50$ digits, real positive simple spectra of all witnesses, and direct modified-Bessel evaluations of $T_n(F_{10^{-4}})$ ($n = 3, 4$).
+\item \textbf{Adversarial test suite and constant-sync audit:} \texttt{pytest -W error} executes negative controls (verifying that broken certificates and $p < p^*$ matrices are rejected), and \texttt{scripts/check\_tex\_constants.py} confirms digit-for-digit agreement between this manuscript and the verification code.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Summary of explicit counterexamples to diagonal stability inside $\OSC_n$ and $\STP_n$.}
+\label{tab:summary}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Family & Class & Dim. & Exact Dual / Hadamard Witness \\
+\midrule
+$A_6$ & Integer $\STP_3$ Toeplitz ($\det=1$) & $3$ & $\diag(A_6 H_6) = (-2790, -600, -2158)$ \\
+$A_m$ ($m \ge 7$) & Integer $\STP_3$ Toeplitz ($\det=1$) & $3$ & $\diag(A_m H_{\ge 7}) = (192-28m, 569-84m, -12)$ \\
+$A_9$ & Single-digit $\STP_3$ Toeplitz & $3$ & $(-30, -43, -6)$; $\det(A_9 \circ S) = -\tfrac{3789}{250}$ \\
+$A_0(p)$ ($p \ge p^*$) & $\OSC_3$ Hessenberg & $3$ & Iff $p < 2\sqrt{2}-2$; $p=\tfrac{6}{7}$: $(-9, -\tfrac{66}{7}, -\tfrac{88}{7})$ \\
+$B_n$ & $\OSC_n$, $\nnz = 3n - 1$ & $n \ge 3$ & Leading $3 \times 3$ block is $A_0(6/7)$ \\
+$T_n(F_\varepsilon)$ & $\STP_n$ Toeplitz ($\varepsilon \le 10^{-4}$) & $n \ge 3$ & $\le (-\tfrac{666988992}{625}, -\tfrac{37835343}{125}, -\tfrac{1126053565}{6250})$ \\
+$C_n$ & $\STP_n$ Cauchy & $n \ge 3$ & $\diag(C_3 H_C) = (-\tfrac{63145}{231}, -\tfrac{927560}{759}, -\tfrac{174667}{138})$ \\
+$V_n$ & $\STP_n$ Vandermonde & $n \ge 3$ & $\diag(V_3 H_V) = (-18997278300, -391240000, -2620175)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{12}
+
+\bibitem{BarkerBermanPlemmons1978}
+G.~P. Barker, A.~Berman, and R.~J. Plemmons,
+\emph{Positive diagonal solutions to the Lyapunov equations},
+Linear and Multilinear Algebra \textbf{5} (1978), 249-256.
+
+\bibitem{BermanHershkowitz1983}
+A.~Berman and D.~Hershkowitz,
+\emph{Matrix diagonal stability and its implications},
+SIAM J. Algebraic Discrete Methods \textbf{4} (1983), 377-382.
+
+\bibitem{CarlsonDattaJohnson1982}
+D.~Carlson, B.~N. Datta, and C.~R. Johnson,
+\emph{A semi-definite Lyapunov theorem and the characterization of tridiagonal $D$-stable matrices},
+SIAM J. Algebraic Discrete Methods \textbf{3} (1982), 293-304.
+
+\bibitem{Cross1978}
+G.~W. Cross,
+\emph{Three types of matrix stability},
+Linear Algebra Appl. \textbf{20} (1978), 253-263.
+
+\bibitem{FallatJohnson2011}
+S.~M. Fallat and C.~R. Johnson,
+\emph{Totally Nonnegative Matrices},
+Princeton Series in Applied Mathematics, Princeton University Press, Princeton, NJ, 2011.
+
+\bibitem{GantmacherKrein1950}
+F.~R. Gantmacher and M.~G. Krein,
+\emph{Oscillation Matrices and Kernels and Small Vibrations of Mechanical Systems},
+revised ed., AMS Chelsea Publishing, Providence, RI, 2002 (Russian original, 1950).
+
+\bibitem{Hershkowitz1992}
+D.~Hershkowitz,
+\emph{Recent directions in matrix stability},
+Linear Algebra Appl. \textbf{171} (1992), 161-186.
+
+\bibitem{Karlin1968}
+S.~Karlin,
+\emph{Total Positivity, Vol.~I},
+Stanford University Press, Stanford, CA, 1968.
+
+\bibitem{KaszkurewiczBhaya2000}
+E.~Kaszkurewicz and A.~Bhaya,
+\emph{Matrix Diagonal Stability in Systems and Computation},
+Birkh\"auser, Boston, MA, 2000.
+
+\bibitem{KatkovaVishnyakova2006}
+O.~M. Katkova and A.~M. Vishnyakova,
+\emph{On sufficient conditions for the total positivity and for the multiple positivity of matrices},
+Linear Algebra Appl. \textbf{416} (2006), 1083-1097.
+
+\bibitem{Kraaijevanger1991}
+J.~F. B. M. Kraaijevanger,
+\emph{A characterization of Lyapunov diagonal stability using Hadamard products},
+Linear Algebra Appl. \textbf{151} (1991), 245-254.
+
+\bibitem{Kushel2019}
+O.~Y. Kushel,
+\emph{Unifying matrix stability concepts with a view to applications},
+SIAM Review \textbf{61} (2019), 643-729.
+
+\bibitem{Pinkus2010}
+A.~Pinkus,
+\emph{Totally Positive Matrices},
+Cambridge Tracts in Mathematics, Vol.~181, Cambridge University Press, Cambridge, 2010.
+
+\end{thebibliography}
+
+\end{document}
