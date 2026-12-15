@@ -47,6 +47,6 @@ jobs:
                   print(f"ERROR: banned axiom {b} found in AuditAxioms output")
                   sys.exit(1)
           lines = [ln for ln in log.splitlines() if "depends on" in ln or "does not depend on any axioms" in ln]
-          assert len(lines) == 15, f"Expected 15 audited theorems, got {len(lines)}"
+          assert len(lines) == 16, f"Expected 16 audited theorems, got {len(lines)}"
           print(f"AXIOM_AUDIT_PASS: {len(lines)} theorems verified constructive (<= {{propext, Quot.sound}})")
           '

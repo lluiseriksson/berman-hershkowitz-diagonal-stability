@@ -129,3 +129,82 @@ def test_theorem2_discriminant_factorization():
                     [p * p * d3, t + p * d3, 2 * d3],
                 ]
                 assert zf.det_exact(S) == a * d3 * d3 + b * d3 + c
+
+
+def test_theorem2_two_parameter_and_A0_squared():
+    for s1 in [Q(1, 5), Q(2, 5), Q(1, 2), Q(3, 4)]:
+        p1 = Q(1) - s1 * s1
+        for s2 in [Q(1, 4), Q(1, 2), Q(3, 5), Q(4, 5)]:
+            p2 = Q(1) - s2 * s2
+            A0 = [
+                [Q(1), Q(1), Q(0)],
+                [p1, Q(1), Q(1)],
+                [p1 * p2, p2, Q(1)],
+            ]
+            A02 = zf.matmul(A0, A0)
+            expected_A02 = [
+                [1 + p1, Q(2), Q(1)],
+                [p1 * (2 + p2), 1 + p1 + p2, Q(2)],
+                [3 * p1 * p2, p2 * (2 + p1), 1 + p2],
+            ]
+            assert A02 == expected_A02
+            ok_stp, _, cnt = zf.check_stp(A02)
+            assert ok_stp and cnt == 19
+            assert zf.det_exact(A02) == (1 - p1) ** 2 * (1 - p2) ** 2
+
+            # Verify exact nine 2x2 minors of A_0(p1, p2)^2
+            expected_2x2 = {
+                ((0, 1), (0, 1)): (1 - p1) * (1 + p2 - p1),
+                ((0, 1), (0, 2)): 2 - p1 * p2,
+                ((0, 1), (1, 2)): 3 - p1 - p2,
+                ((0, 2), (0, 1)): p2 * (2 - p1) * (1 - p1),
+                ((0, 2), (0, 2)): 1 + p1 + p2 - 2 * p1 * p2,
+                ((0, 2), (1, 2)): 2 - p1 * p2,
+                ((1, 2), (0, 1)): p1 * p2 * (1 - p1) * (1 - p2),
+                ((1, 2), (0, 2)): p1 * (2 - p2) * (1 - p2),
+                ((1, 2), (1, 2)): (1 - p2) * (1 + p1 - p2),
+            }
+            for (rows, cols), val in expected_2x2.items():
+                assert zf.det_exact(zf.submatrix(A02, rows, cols)) == val
+                assert val > 0
+
+            # Verify two-parameter explicit D(s1, s2) whenever (1 + s1)(1 + s2) > 2
+            if (1 + s1) * (1 + s2) > 2:
+                t0 = Q(1) / (s2 * p1)
+                d0 = (s1 * s1 * (1 + s2) ** 2 + (1 - s2) ** 2) / (
+                    2 * s1 * s1 * s2 * p1 * p2 * p2
+                )
+                lpm = zf.leading_principal_minors(zf.lyap_sym(A0, [Q(1), t0, d0]))
+                fac1 = (1 + s1) - s2 * (1 - s1)
+                fac2 = (1 + s1) * (1 + s2) - 2
+                assert lpm == [
+                    Q(2),
+                    fac1 * fac2 / (s2 * s2 * p1),
+                    (fac1 * fac2) ** 2 / (2 * s1 * s1 * s2 * s2 * p1 * p1 * p2 * p2),
+                ]
+                assert all(x > 0 for x in lpm)
+            elif (1 + s1) * (1 + s2) < 2:
+                # Verify trailing 2x2 minor negativity at boundary t = t_+, d3 = t_+ / (p2 * s1)
+                t_plus = Q(1) / ((1 - s1) ** 2)
+                d_edge = t_plus / (p2 * s1)
+                trailing = 4 * t_plus * d_edge - (t_plus + p2 * d_edge) ** 2
+                expected_tr = (
+                    t_plus * t_plus
+                    * ((1 + s1) * (1 + s2) - 2)
+                    * (s2 * (1 + s1) + 1 - s1)
+                    / (p2 * s1 * s1)
+                )
+                assert trailing == expected_tr and trailing < 0
+
+
+def test_theorem4b_sharp_within_stp3():
+    # For eps = 1/100, s1 = eps, s2 = 1 - 2*eps: (1+s1)(1+s2) = 2 - 2*eps^2 < 2
+    # while p1 + p2 = (1 - s1^2) + (1 - s2^2) = 1 + 4*eps - 5*eps^2 < 1.04
+    for eps in [Q(1, 20), Q(1, 100), Q(1, 1000)]:
+        s1 = eps
+        s2 = Q(1) - 2 * eps
+        assert (1 + s1) * (1 + s2) == 2 - 2 * eps * eps
+        assert (1 + s1) * (1 + s2) < 2
+        p1 = Q(1) - s1 * s1
+        p2 = Q(1) - s2 * s2
+        assert p1 + p2 == 1 + 4 * eps - 5 * eps * eps

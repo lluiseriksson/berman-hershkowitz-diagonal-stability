@@ -469,6 +469,24 @@ theorem thm2_interval_disjointness (a b : Int) (ha : 0 < a) (hb : 0 < b)
   have hprod : 0 ≤ -(a * a + 2 * a * b - b * b) * (a * a + b * b) := Int.mul_nonneg hpos hsum
   omega
 
+/-- General two-parameter Theorem 2 interval disjointness: for s1 = a1/b1, s2 = a2/b2 in (0, 1),
+if (1 + s1)(1 + s2) <= 2, i.e., (b1 + a1)*(b2 + a2) <= 2*b1*b2, then a2*(b1 + a1) <= (b1 - a1)*b2,
+hence a2^2*(b1 + a1)^2 <= (b1 - a1)^2*b2^2, proving t_1- / s2^2 >= t_1+. -/
+theorem thm2_two_param_disjointness (a1 b1 a2 b2 : Int)
+    (ha1 : 0 < a1) (hb1 : a1 < b1) (ha2 : 0 < a2) (hb2 : a2 < b2)
+    (hle : (b1 + a1) * (b2 + a2) ≤ 2 * (b1 * b2)) :
+    (a2 * (b1 + a1)) * (a2 * (b1 + a1)) ≤ ((b1 - a1) * b2) * ((b1 - a1) * b2) := by
+  have hlin : a2 * (b1 + a1) ≤ (b1 - a1) * b2 := by
+    have h1 : (b1 + a1) * (b2 + a2) = b1 * b2 + b1 * a2 + a1 * b2 + a1 * a2 := by
+      simp only [Int.add_mul, Int.mul_add]; omega
+    have h2 : a2 * (b1 + a1) = b1 * a2 + a1 * a2 := by
+      rw [Int.mul_add, Int.mul_comm a2 b1, Int.mul_comm a2 a1]
+    have h3 : (b1 - a1) * b2 = b1 * b2 - a1 * b2 := Int.sub_mul b1 a1 b2
+    omega
+  have hposL : 0 ≤ a2 * (b1 + a1) := Int.mul_nonneg (by omega) (by omega)
+  have hposR : 0 ≤ (b1 - a1) * b2 := Int.mul_nonneg (by omega) (by omega)
+  exact Int.mul_le_mul hlin hlin hposL hposR
+
 /-- Theorem 3: Scaled oscillatory Hessenberg matrix 49 * A_0(6/7) fails diagonal stability. -/
 def matA0_67_scaled : Mat3 := ⟨49, 49, 0, 42, 49, 49, 36, 42, 49⟩
 def w1_A0 : Vec3 := ⟨-41, 50, -17⟩

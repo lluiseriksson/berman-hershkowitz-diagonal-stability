@@ -11,6 +11,7 @@ import BermanHershkowitz
 #print axioms BermanHershkowitz.A4_diagonally_stable
 #print axioms BermanHershkowitz.A5_diagonally_stable
 #print axioms BermanHershkowitz.thm2_interval_disjointness
+#print axioms BermanHershkowitz.thm2_two_param_disjointness
 #print axioms BermanHershkowitz.A0_67_not_ds
 #print axioms BermanHershkowitz.C3_stp_and_not_ds
 #print axioms BermanHershkowitz.V3_stp_and_not_ds
